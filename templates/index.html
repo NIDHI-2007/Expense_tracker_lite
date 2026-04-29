@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker Lite</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <h2 class="logo">
+                Expense Tracker
+            </h2>
+
+            <button id="theme-toggle" class="theme-toggle">
+                Dark Mode
+            </button>
+
+            <nav class="nav-menu">
+                <a href="/" class="nav-item">
+                    Dashboard
+                </a>
+
+                <a href="/" class="nav-item">
+                    Add Transaction
+                </a>
+
+                <a href="/" class="nav-item">
+                    Reports
+                </a>
+            </nav>
+
+            <a href="/logout" class="logout-btn">
+                Logout
+            </a>
+        </aside>
+
+        <main class="main-content">
+            <h1>Expense Tracker Lite</h1>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack dashboard-flash">
+                        {% for category, message in messages %}
+                            <div class="flash-message {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="balance">
+                <h2>Your Balance</h2>
+                <p id="balance">
+                    Rs. {{ "%.2f"|format(balance) }}
+                </p>
+            </section>
+
+            <section class="summary">
+                <div class="summary-box income-box">
+                    <div class="summary-header">
+                        <i class="fa-solid fa-arrow-down summary-icon income-icon"></i>
+                        <h3>Income</h3>
+                    </div>
+
+                    <p class="summary-amount" id="income">
+                        Rs. {{ "%.2f"|format(income) }}
+                    </p>
+                </div>
+
+                <div class="summary-box expense-box">
+                    <div class="summary-header">
+                        <i class="fa-solid fa-arrow-up summary-icon expense-icon"></i>
+                        <h3>Expense</h3>
+                    </div>
+
+                    <p class="summary-amount" id="expense">
+                        Rs. {{ "%.2f"|format(expense) }}
+                    </p>
+                </div>
+            </section>
+
+            <section class="budget-section">
+                <div class="budget-header-row">
+                    <div>
+                        <h2>Monthly Budget</h2>
+                        <p class="budget-copy">{{ budget_message }}</p>
+                    </div>
+
+                    <form method="POST" action="/budget" class="budget-form">
+                        <input
+                            type="number"
+                            name="budget_limit"
+                            step="0.01"
+                            min="0"
+                            placeholder="Set budget limit"
+                            value="{{ budget_limit if budget_limit is not none else '' }}"
+                        >
+                        <button type="submit">Save Budget</button>
+                    </form>
+                </div>
+
+                <div class="budget-status-card {{ budget_status }}">
+                    <div class="budget-metrics">
+                        <div>
+                            <span class="metric-label">Budget Limit</span>
+                            <strong>
+                                {% if budget_limit is not none %}
+                                    Rs. {{ "%.2f"|format(budget_limit) }}
+                                {% else %}
+                                    Not set
+                                {% endif %}
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span class="metric-label">Remaining</span>
+                            <strong>
+                                {% if budget_remaining is not none %}
+                                    Rs. {{ "%.2f"|format(budget_remaining) }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="budget-progress-track">
+                        <div class="budget-progress-fill {{ budget_status }}" style="width: {{ budget_progress }}%;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="add-transaction">
+                <h2>Add Transaction</h2>
+                <form method="POST" action="/add">
+                    <select name="type" id="type">
+                        <option value="income">
+                            Income
+                        </option>
+                        <option value="expense" selected>
+                            Expense
+                        </option>
+                    </select>
+
+                    <div class="flex">
+                        <select name="category" id="expense-category">
+                            <option>Food</option>
+                            <option>Transport</option>
+                            <option>Shopping</option>
+                            <option>Bills</option>
+                            <option>Entertainment</option>
+                            <option>Other</option>
+                        </select>
+
+                        <select name="category" id="income-category" style="display:none;" disabled>
+                            <option>Salary</option>
+                            <option>Freelance</option>
+                            <option>Business</option>
+                            <option>Gift</option>
+                            <option>Investment</option>
+                            <option>Other income</option>
+                        </select>
+
+                        <input type="date" name="date" required>
+                    </div>
+
+                    <input type="text" name="title" placeholder="Enter description" required>
+                    <input type="number" name="amount" step="0.01" placeholder="Enter amount" required>
+
+                    <label class="checkbox-line">
+                        <input type="checkbox" name="is_recurring" id="is-recurring" value="1">
+                        Make this a recurring transaction
+                    </label>
+
+                    <div id="recurring-options" class="recurring-options is-hidden">
+                        <select name="recurrence_frequency" id="recurrence-frequency" disabled>
+                            <option value="">Choose recurrence</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+
+                        <input type="date" name="recurrence_end_date" id="recurrence-end-date" disabled>
+                    </div>
+
+                    <button type="submit">
+                        Add Transaction
+                    </button>
+                </form>
+            </section>
+
+            <section class="monthly-summary">
+                <div class="summary-header monthly-summary-header">
+                    <h2>Monthly Summary</h2>
+                    <form method="GET">
+                        <input type="hidden" name="search" value="{{ search or '' }}">
+                        <input type="hidden" name="sort" value="{{ sort or 'new' }}">
+                        <input type="hidden" name="filter" value="{{ filter_type or 'all' }}">
+                        <input type="month" name="month" value="{{ selected_month }}" onchange="this.form.submit()">
+                    </form>
+                </div>
+
+                <div class="monthly-cards">
+                    <div class="monthly-box income">
+                        <h3>Income</h3>
+                        <p>
+                            Rs. {{ "%.2f"|format(monthly_income) }}
+                        </p>
+                    </div>
+
+                    <div class="monthly-box expense">
+                        <h3>Expense</h3>
+                        <p>
+                            Rs. {{ "%.2f"|format(monthly_expense) }}
+                        </p>
+                    </div>
+
+                    <div class="monthly-box balance">
+                        <h3>Balance</h3>
+                        <p>
+                            Rs. {{ "%.2f"|format(monthly_balance) }}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="filters">
+                <div class="controls-row">
+                    <form method="GET" class="filter-form">
+                        <input type="hidden" name="search" value="{{ search or '' }}">
+                        <input type="hidden" name="sort" value="{{ sort or 'new' }}">
+                        <input type="hidden" name="month" value="{{ selected_month }}">
+                        <button type="submit" name="filter" value="all" class="filter-btn">
+                            All
+                        </button>
+                        <button type="submit" name="filter" value="income" class="filter-btn">
+                            Income
+                        </button>
+                        <button type="submit" name="filter" value="expense" class="filter-btn">
+                            Expense
+                        </button>
+                    </form>
+
+                    <form method="GET" class="search-form">
+                        <input type="hidden" name="filter" value="{{ filter_type or 'all' }}">
+                        <input type="hidden" name="sort" value="{{ sort or 'new' }}">
+                        <input type="hidden" name="month" value="{{ selected_month }}">
+                        <input type="text" name="search" placeholder="Search transactions..." value="{{ search or '' }}">
+                        <button type="submit">
+                            Search
+                        </button>
+                    </form>
+
+                    <form method="GET" class="sort-form">
+                        <input type="hidden" name="search" value="{{ search or '' }}">
+                        <input type="hidden" name="filter" value="{{ filter_type or 'all' }}">
+                        <input type="hidden" name="month" value="{{ selected_month }}">
+                        <select name="sort" onchange="this.form.submit()">
+                            <option value="new" {% if sort=='new' %}selected{% endif %}>
+                                Newest First
+                            </option>
+                            <option value="old" {% if sort=='old' %}selected{% endif %}>
+                                Oldest First
+                            </option>
+                            <option value="amount" {% if sort=='amount' %}selected{% endif %}>
+                                Sort by Amount
+                            </option>
+                        </select>
+                    </form>
+                </div>
+            </section>
+
+            <section class="export-section">
+                <div class="export-header">
+                    <div>
+                        <h2>Export Data</h2>
+                        <p>Download the current filtered transaction list.</p>
+                    </div>
+                    <div class="export-actions">
+                        <a href="{{ url_for('export_csv', search=search, sort=sort, filter=filter_type, month=selected_month) }}" class="export-btn">
+                            CSV
+                        </a>
+                        <a href="{{ url_for('export_excel', search=search, sort=sort, filter=filter_type, month=selected_month) }}" class="export-btn">
+                            Excel
+                        </a>
+                        <a href="{{ url_for('export_pdf', search=search, sort=sort, filter=filter_type, month=selected_month) }}" class="export-btn">
+                            PDF
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <div class="dashboard-grid">
+                <section class="history">
+                    <h2>History</h2>
+                    <ul id="transaction-list">
+                        {% for expense in expenses %}
+                            <li>
+                                <div class="history-copy">
+                                    <strong>{{ expense.title }}</strong>
+                                    <span>Rs. {{ "%.2f"|format(expense.amount) }} ({{ expense.type }})</span>
+                                    <span>{{ expense.category }} | {{ expense.date }}</span>
+                                    {% if expense.is_recurring %}
+                                        <span class="tag recurring-tag">
+                                            Recurring {{ expense.recurrence_frequency }}
+                                        </span>
+                                    {% elif expense.source_expense_id %}
+                                        <span class="tag generated-tag">
+                                            Generated recurring entry
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="actions">
+                                    <a href="/update/{{ expense.id }}" class="action-btn edit-btn">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </a>
+
+                                    <a href="/delete/{{ expense.id }}" class="action-btn delete-btn">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </a>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+
+                <section class="chart-section">
+                    <h3>Category-wise Expenses</h3>
+                    <canvas id="categoryChart"></canvas>
+                </section>
+
+                <section class="chart-section">
+                    <h3>Monthly Expenses</h3>
+                    <canvas id="monthlyBarChart"></canvas>
+                </section>
+
+                <section class="chart-section">
+                    <h3>Spending Trend</h3>
+                    <canvas id="trendChart"></canvas>
+                </section>
+            </div>
+
+            <div id="chart-data" data-labels='{{ labels | tojson }}' data-values='{{ values | tojson }}'></div>
+            <div id="bar-chart-data" data-labels='{{ bar_labels | tojson }}' data-values='{{ bar_values | tojson }}'></div>
+            <div id="line-data" data-labels='{{ line_labels | tojson }}' data-values='{{ line_values | tojson }}'></div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>

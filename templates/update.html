@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Transaction</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+    <div class="update-container">
+        <div class="app-container">
+            <main class="main-content update-main">
+                <h1>Update Transaction</h1>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-stack dashboard-flash">
+                            {% for category, message in messages %}
+                                <div class="flash-message {{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <section class="add-transaction">
+                    <h2>Edit Transaction</h2>
+                    <form method="POST">
+                        <label>Transaction Type</label>
+                        <select name="type" id="type">
+                            <option value="income" {% if expense.type=="income" %}selected{% endif %}>
+                                Income
+                            </option>
+
+                            <option value="expense" {% if expense.type=="expense" %}selected{% endif %}>
+                                Expense
+                            </option>
+                        </select>
+
+                        <div class="flex">
+                            <select name="category" id="expense-category">
+                                <option value="Food" {% if expense.category=="Food" %}selected{% endif %}>Food</option>
+                                <option value="Transport" {% if expense.category=="Transport" %}selected{% endif %}>Transport</option>
+                                <option value="Shopping" {% if expense.category=="Shopping" %}selected{% endif %}>Shopping</option>
+                                <option value="Bills" {% if expense.category=="Bills" %}selected{% endif %}>Bills</option>
+                                <option value="Entertainment" {% if expense.category=="Entertainment" %}selected{% endif %}>Entertainment</option>
+                                <option value="Other" {% if expense.category=="Other" %}selected{% endif %}>Other</option>
+                            </select>
+
+                            <select
+                                name="category"
+                                id="income-category"
+                                {% if expense.type != "income" %}style="display:none;" disabled{% endif %}
+                            >
+                                <option value="Salary" {% if expense.category=="Salary" %}selected{% endif %}>Salary</option>
+                                <option value="Freelance" {% if expense.category=="Freelance" %}selected{% endif %}>Freelance</option>
+                                <option value="Business" {% if expense.category=="Business" %}selected{% endif %}>Business</option>
+                                <option value="Investment" {% if expense.category=="Investment" %}selected{% endif %}>Investment</option>
+                                <option value="Gift" {% if expense.category=="Gift" %}selected{% endif %}>Gift</option>
+                                <option value="Other Income" {% if expense.category=="Other Income" %}selected{% endif %}>Other Income</option>
+                            </select>
+
+                            <input type="date" name="date" value="{{ expense.date }}" required>
+                        </div>
+
+                        <label>Description</label>
+                        <input type="text" name="title" value="{{ expense.title }}" required>
+
+                        <label>Amount</label>
+                        <input type="number" name="amount" value="{{ expense.amount }}" step="0.01" required>
+
+                        <label class="checkbox-line">
+                            <input type="checkbox" name="is_recurring" id="is-recurring" value="1" {% if expense.is_recurring %}checked{% endif %}>
+                            Make this a recurring transaction
+                        </label>
+
+                        <div id="recurring-options" class="recurring-options {% if not expense.is_recurring %}is-hidden{% endif %}">
+                            <select
+                                name="recurrence_frequency"
+                                id="recurrence-frequency"
+                                {% if not expense.is_recurring %}disabled{% endif %}
+                            >
+                                <option value="">Choose recurrence</option>
+                                <option value="weekly" {% if expense.recurrence_frequency=="weekly" %}selected{% endif %}>Weekly</option>
+                                <option value="monthly" {% if expense.recurrence_frequency=="monthly" %}selected{% endif %}>Monthly</option>
+                                <option value="yearly" {% if expense.recurrence_frequency=="yearly" %}selected{% endif %}>Yearly</option>
+                            </select>
+
+                            <input
+                                type="date"
+                                name="recurrence_end_date"
+                                id="recurrence-end-date"
+                                value="{{ expense.recurrence_end_date if expense.recurrence_end_date else '' }}"
+                                {% if not expense.is_recurring %}disabled{% endif %}
+                            >
+                        </div>
+
+                        <div class="wrap">
+                            <button type="submit" class="primary-btn">
+                                <i class="fa-solid fa-pen"></i>
+                                Update Transaction
+                            </button>
+
+                            <button type="button" class="secondary-btn" onclick="window.location.href='/'">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
